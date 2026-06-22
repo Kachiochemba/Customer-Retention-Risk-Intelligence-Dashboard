@@ -1,0 +1,46 @@
+// ============================================================
+// DAX MEASURES — Power BI
+// Built via: Modeling tab > New Measure
+//
+// Purpose: power the KPI cards on the Executive Overview page,
+// plus the percentage-of-row-total shading used on the Customer
+// Segmentation matrix on the Retention Analysis page.
+// Percentage measures are formatted as Percentage via the
+// Modeling ribbon, which is why *100 is not in the formula.
+// ============================================================
+
+// Total customer count — base measure other measures build on
+Total Customers = COUNTROWS('bank_churners')
+
+// Overall attrition rate, formatted as %
+Attrition Rate % = AVERAGE('bank_churners'[Churn])
+
+// Share of customers inactive 2 months or less, formatted as %
+Active Customer Ratio % =
+DIVIDE(
+    CALCULATE(COUNTROWS('bank_churners'), 'bank_churners'[Months_Inactive_12_mon] <= 2),
+    [Total Customers]
+)
+
+// Portfolio-wide average credit limit
+Avg Credit Limit = AVERAGE('bank_churners'[Credit_Limit])
+
+// Portfolio-wide average utilisation ratio, formatted as %
+Avg Utilisation % = AVERAGE('bank_churners'[Avg_Utilization_Ratio])
+
+// Count of customers flagged High risk by the rule-based score
+High Risk Customers = CALCULATE(COUNTROWS('bank_churners'), 'bank_churners'[Churn_Risk_Band] = "High")
+
+// High-risk count as a share of total customers, formatted as %
+High Risk % = DIVIDE([High Risk Customers], [Total Customers])
+
+// Each customer's share of their OWN value-class row total.
+// Used to colour the segmentation matrix by relative risk
+// concentration within each value class, rather than by raw
+// headcount (which would just make Mid Value look riskiest
+// purely because it is the largest segment).
+% of Value Class =
+DIVIDE(
+    [Total Customers],
+    CALCULATE([Total Customers], ALLEXCEPT('bank_churners', 'bank_churners'[Customer_Value_Class]))
+)
